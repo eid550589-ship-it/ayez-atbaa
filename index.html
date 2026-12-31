@@ -131,8 +131,11 @@ dialog{background:#1e2126;color:#e4e2de}
       <input type="text" id="customer" maxlength="60" autocomplete="off">
       <label for="phone" style="margin-top:14px">رقم واتساب العميل</label>
       <input type="tel" id="phone" placeholder="01xxxxxxxxx" maxlength="20" autocomplete="off">
-      <label for="sheets" style="margin-top:14px">عدد الأوراق</label>
+      <label for="sheets" style="margin-top:14px">عدد أوراق الكتاب الأول</label>
       <input type="text" id="sheets" inputmode="numeric" placeholder="مثال: 100" autocomplete="off">
+      <div id="books"></div>
+      <button type="button" class="ghost" id="addBook" style="margin-top:10px;width:100%">+ إضافة كتاب</button>
+      <div class="result"><span>مجموع الورق</span><span id="sumLive"></span></div>
       <div class="result"><span>سعر الطباعة</span><span id="printLive"></span></div>
       <p class="hint" id="formula"></p>
     </section>
@@ -225,7 +228,10 @@ function count(input){
 }
 
 function update(){
-  const sheets = count($("sheets"));
+  const books = [$("sheets"), ...document.querySelectorAll("#books input")].map(count);
+  const sheets = books.reduce((a,b)=>a+b, 0);
+  const filled = books.filter(n=>n);
+  $("sumLive").textContent = (filled.length > 1 ? filled.join(" + ") + " = " : "") + sheets + " ورقة";
   const on = $("usePack").checked;
   $("covers").disabled = !on;
   const covers = on ? count($("covers")) : 0;
@@ -246,12 +252,23 @@ function stamp(){ $("iDate").textContent = "التاريخ: " + new Date().toLoc
 ["sheets","covers","customer"].forEach(id=>$(id).addEventListener("input",update));
 $("usePack").addEventListener("change",()=>{update(); if($("usePack").checked) $("covers").focus();});
 
+function addBook(){
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;gap:8px;margin-top:10px";
+  row.innerHTML = '<input type="text" inputmode="numeric" autocomplete="off" placeholder="عدد أوراق كتاب آخر" aria-label="عدد أوراق كتاب آخر"><button type="button" class="ghost" aria-label="حذف الكتاب">✕</button>';
+  const input = row.querySelector("input");
+  input.addEventListener("input",update);
+  row.querySelector("button").onclick = ()=>{ row.remove(); update(); };
+  $("books").append(row); input.focus();
+}
+$("addBook").onclick = addBook;
 $("clearBtn").onclick = ()=>{
   ["sheets","covers","customer","phone"].forEach(id=>$(id).value="");
+  $("books").replaceChildren();
   $("usePack").checked = false; update(); toast("تم مسح البيانات");
 };
 $("printBtn").onclick = ()=>{
-  if(!Number($("sheets").value) && !($("usePack").checked && Number($("covers").value))) return toast("أدخل عدد الأوراق أو الأغلفة أولاً");
+  if(!Number($("iSheets").textContent) && !($("usePack").checked && Number($("covers").value))) return toast("أدخل عدد الأوراق أو الأغلفة أولاً");
   stamp(); window.print();
 };
 // رقم مصري (01...) أو دولي بكود الدولة
